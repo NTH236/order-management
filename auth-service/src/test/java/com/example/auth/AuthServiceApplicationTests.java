@@ -40,8 +40,14 @@ class AuthServiceApplicationTests {
 
         String token = objectMapper.readTree(response).path("data").path("token").asText();
 
-        // Validate token
+        // Validate token via /api/auth/validate and TH2 alias /auth
         mockMvc.perform(get("/api/auth/validate")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.valid").value(true))
+                .andExpect(jsonPath("$.data.username").value("admin"));
+
+        mockMvc.perform(get("/auth")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.valid").value(true))

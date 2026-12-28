@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.Optional;
 
@@ -77,8 +78,8 @@ public class OrderItemService {
             item.updateQuantityAndTotal(item.getQuantity() + request.getQuantity());
             targetItem = item;
         } else {
-            BigDecimal unitPrice = product.getPrice();
-            BigDecimal totalPrice = unitPrice.multiply(BigDecimal.valueOf(request.getQuantity()));
+            BigDecimal unitPrice = product.getPrice().setScale(2, RoundingMode.HALF_UP);
+            BigDecimal totalPrice = unitPrice.multiply(BigDecimal.valueOf(request.getQuantity())).setScale(2, RoundingMode.HALF_UP);
 
             OrderItem newItem = OrderItem.builder()
                     .order(order)

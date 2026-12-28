@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -77,8 +78,8 @@ public class OrderService {
                 // Deduct stock via Product Service API
                 productServiceClient.deductStock(product.getId(), itemReq.getQuantity());
 
-                BigDecimal unitPrice = product.getPrice();
-                BigDecimal totalPrice = unitPrice.multiply(BigDecimal.valueOf(itemReq.getQuantity()));
+                BigDecimal unitPrice = product.getPrice().setScale(2, RoundingMode.HALF_UP);
+                BigDecimal totalPrice = unitPrice.multiply(BigDecimal.valueOf(itemReq.getQuantity())).setScale(2, RoundingMode.HALF_UP);
 
                 OrderItem item = OrderItem.builder()
                         .productId(product.getId())

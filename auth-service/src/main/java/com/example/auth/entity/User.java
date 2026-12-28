@@ -16,15 +16,16 @@ public class User {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_user")
     private Long id;
 
-    @Column(name = "username", nullable = false, unique = true, length = 100)
+    @Column(name = "username", nullable = false, unique = true, length = 255)
     private String username;
 
     @Column(name = "password", nullable = false, length = 255)
     private String password;
 
-    @Column(name = "email", length = 150)
+    @Column(name = "email", length = 255)
     private String email;
 
     @Column(name = "role", length = 100)

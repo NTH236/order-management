@@ -82,16 +82,16 @@ public class AuthController {
                 .body(ApiResponse.created(data, "User registered successfully"));
     }
 
-    @GetMapping("/validate")
-    @Operation(summary = "Validate JWT Bearer Token (GET SOA Inter-service authentication)")
+    @GetMapping({"", "/validate"})
+    @Operation(summary = "Validate JWT Bearer Token (GET /api/auth/validate or /auth)")
     public ResponseEntity<ApiResponse<TokenValidationResponse>> validateToken(
             @RequestHeader(value = "Authorization", required = false) String authHeader,
             @RequestParam(value = "token", required = false) String paramToken) {
         return doValidate(authHeader, paramToken);
     }
 
-    @PostMapping("/validate")
-    @Operation(summary = "Validate JWT Bearer Token (POST SOA Inter-service authentication)")
+    @PostMapping({"", "/validate"})
+    @Operation(summary = "Validate JWT Bearer Token (POST /api/auth/validate or /auth)")
     public ResponseEntity<ApiResponse<TokenValidationResponse>> validateTokenPost(
             @RequestHeader(value = "Authorization", required = false) String authHeader,
             @RequestBody(required = false) Map<String, Object> body) {

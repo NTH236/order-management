@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Entity
 @Table(name = "order_items")
@@ -39,7 +40,7 @@ public class OrderItem {
 
     public void updateQuantityAndTotal(int newQuantity) {
         this.quantity = newQuantity;
-        this.totalPrice = this.unitPrice.multiply(BigDecimal.valueOf(newQuantity));
+        this.totalPrice = this.unitPrice.multiply(BigDecimal.valueOf(newQuantity)).setScale(2, RoundingMode.HALF_UP);
     }
 }
 
