@@ -29,11 +29,29 @@ public class ApiResponse<T> {
                 .build();
     }
 
+    public static <T> ApiResponse<T> created(T data, String message) {
+        return ApiResponse.<T>builder()
+                .timestamp(LocalDateTime.now())
+                .status(201)
+                .message(message)
+                .data(data)
+                .build();
+    }
+
     public static <T> ApiResponse<T> error(int status, String message) {
         return ApiResponse.<T>builder()
                 .timestamp(LocalDateTime.now())
                 .status(status)
                 .message(message)
+                .build();
+    }
+
+    public static <T> ApiResponse<T> error(int status, String message, T data) {
+        return ApiResponse.<T>builder()
+                .timestamp(LocalDateTime.now())
+                .status(status)
+                .message(message)
+                .data(data)
                 .build();
     }
 }

@@ -8,6 +8,8 @@ import com.example.product.repository.ProductRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 
 @Service
@@ -55,10 +57,15 @@ public class ProductService {
     }
 
     public ProductDto createProduct(ProductDto dto) {
+        BigDecimal costPrice = dto.getCostPrice() != null
+                ? dto.getCostPrice()
+                : dto.getPrice().multiply(new BigDecimal("0.70")).setScale(2, RoundingMode.HALF_UP);
+
         Product product = Product.builder()
                 .name(dto.getName())
                 .description(dto.getDescription())
                 .price(dto.getPrice())
+                .costPrice(costPrice)
                 .stockQuantity(dto.getStockQuantity())
                 .category(dto.getCategory())
                 .build();
@@ -67,11 +74,24 @@ public class ProductService {
 
     public ProductDto updateProduct(Long id, ProductDto dto) {
         Product product = findProductById(id);
-        product.setName(dto.getName());
-        product.setDescription(dto.getDescription());
-        product.setPrice(dto.getPrice());
-        product.setStockQuantity(dto.getStockQuantity());
-        product.setCategory(dto.getCategory());
+        if (dto.getName() != null && !dto.getName().isBlank()) {
+            product.setName(dto.getName());
+        }
+        if (dto.getDescription() != null) {
+            product.setDescription(dto.getDescription());
+        }
+        if (dto.getPrice() != null) {
+            product.setPrice(dto.getPrice());
+        }
+        if (dto.getCostPrice() != null) {
+            product.setCostPrice(dto.getCostPrice());
+        }
+        if (dto.getStockQuantity() != null) {
+            product.setStockQuantity(dto.getStockQuantity());
+        }
+        if (dto.getCategory() != null) {
+            product.setCategory(dto.getCategory());
+        }
         return toDto(productRepository.save(product));
     }
 
@@ -86,14 +106,22 @@ public class ProductService {
     }
 
     public ProductDto toDto(Product product) {
+        BigDecimal resolvedCost = product.getCostPrice() != null
+                ? product.getCostPrice()
+                : (product.getPrice() != null
+                ? product.getPrice().multiply(new BigDecimal("0.70")).setScale(2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO);
+
         return ProductDto.builder()
                 .id(product.getId())
                 .name(product.getName())
                 .description(product.getDescription())
                 .price(product.getPrice())
+                .costPrice(resolvedCost)
                 .stockQuantity(product.getStockQuantity())
                 .category(product.getCategory())
+                .createdAt(product.getCreatedAt())
+                .updatedAt(product.getUpdatedAt())
                 .build();
     }
 }
-

@@ -1,9 +1,8 @@
 package com.example.order.client;
 
-import com.example.order.dto.ApiResponse;
 import com.example.order.dto.TokenValidationResponse;
 import com.example.order.exception.ServiceUnavailableException;
-import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,24 +37,18 @@ public class AuthServiceClient {
                     .header("Authorization", "Bearer " + token)
                     .accept(MediaType.APPLICATION_JSON)
                     .retrieve()
-                    .onStatus(HttpStatusCode::is4xxClientError, (request, response) -> {
-                        log.warn("Auth Service returned 4xx: {}", response.getStatusCode());
-                    })
+                    .onStatus(HttpStatusCode::is4xxClientError, (request, response) ->
+                            log.warn("Auth Service returned 4xx: {}", response.getStatusCode()))
                     .body(String.class);
 
-            if (rawJson == null) {
+            if (rawJson == null || rawJson.isBlank()) {
                 return TokenValidationResponse.builder().valid(false).message("Empty response from Auth Service").build();
             }
 
-            ApiResponse<TokenValidationResponse> apiResponse = objectMapper.readValue(
-                    rawJson,
-                    new TypeReference<>() {}
-            );
-
-            if (apiResponse != null && apiResponse.getData() != null) {
-                return apiResponse.getData();
-            }
-            return TokenValidationResponse.builder().valid(false).message("Invalid token").build();
+            JsonNode root = objectMapper.readTree(rawJson);
+            JsonNode payload = root.has("data") && !root.get("data").isNull() ? root.get("data") : root;
+            TokenValidationResponse result = objectMapper.treeToValue(payload, TokenValidationResponse.class);
+            return result != null ? result : TokenValidationResponse.builder().valid(false).message("Invalid token").build();
         } catch (ResourceAccessException ex) {
             log.error("Auth Service is unreachable at endpoint /api/auth/validate", ex);
             throw new ServiceUnavailableException("Auth Service is unreachable: " + ex.getMessage(), ex);
@@ -65,4 +58,3 @@ public class AuthServiceClient {
         }
     }
 }
-

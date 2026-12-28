@@ -24,9 +24,12 @@ spring:
       settings:
         web-allow-others: true
 
+services:
+  auth-service:
+    url: ${AUTH_SERVICE_URL:http://localhost:8081}
+
 springdoc:
   api-docs:
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
-

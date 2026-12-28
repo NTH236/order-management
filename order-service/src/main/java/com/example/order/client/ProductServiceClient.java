@@ -1,23 +1,23 @@
 package com.example.order.client;
 
-import com.example.order.dto.ApiResponse;
 import com.example.order.dto.ProductDto;
 import com.example.order.dto.StockUpdateRequest;
 import com.example.order.exception.InsufficientStockException;
 import com.example.order.exception.ResourceNotFoundException;
 import com.example.order.exception.ServiceUnavailableException;
-import com.fasterxml.jackson.core.type.TypeReference;
+import com.example.order.security.UserContext;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
@@ -40,10 +40,16 @@ public class ProductServiceClient {
 
     public ProductDto getProduct(Long productId) {
         try {
-            String rawJson = restClient.get()
+            var requestSpec = restClient.get()
                     .uri("/products/{id}", productId)
-                    .accept(MediaType.APPLICATION_JSON)
-                    .retrieve()
+                    .accept(MediaType.APPLICATION_JSON);
+
+            String token = UserContext.getCurrentToken();
+            if (StringUtils.hasText(token)) {
+                requestSpec.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+            }
+
+            String rawJson = requestSpec.retrieve()
                     .onStatus(HttpStatusCode::is4xxClientError, (request, response) -> {
                         if (response.getStatusCode().value() == HttpStatus.NOT_FOUND.value()) {
                             throw new ResourceNotFoundException("Product not found with ID: " + productId);
@@ -51,9 +57,15 @@ public class ProductServiceClient {
                     })
                     .body(String.class);
 
-            ApiResponse<ProductDto> apiResponse = objectMapper.readValue(rawJson, new TypeReference<>() {});
-            if (apiResponse != null && apiResponse.getData() != null) {
-                return apiResponse.getData();
+            if (rawJson == null || rawJson.isBlank()) {
+                throw new ResourceNotFoundException("Product not found with ID: " + productId);
+            }
+
+            JsonNode root = objectMapper.readTree(rawJson);
+            JsonNode payload = root.has("data") && !root.get("data").isNull() ? root.get("data") : root;
+            ProductDto product = objectMapper.treeToValue(payload, ProductDto.class);
+            if (product != null && product.getId() != null) {
+                return product;
             }
             throw new ResourceNotFoundException("Product not found with ID: " + productId);
         } catch (ResourceNotFoundException ex) {
@@ -73,10 +85,16 @@ public class ProductServiceClient {
         try {
             StockUpdateRequest request = new StockUpdateRequest(quantity);
 
-            restClient.put()
+            var requestSpec = restClient.put()
                     .uri("/products/{id}/deduct-stock", productId)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(request)
+                    .contentType(MediaType.APPLICATION_JSON);
+
+            String token = UserContext.getCurrentToken();
+            if (StringUtils.hasText(token)) {
+                requestSpec.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+            }
+
+            requestSpec.body(request)
                     .retrieve()
                     .onStatus(HttpStatusCode::is4xxClientError, (req, resp) -> {
                         byte[] body = resp.getBody().readAllBytes();
@@ -109,19 +127,23 @@ public class ProductServiceClient {
         try {
             StockUpdateRequest request = new StockUpdateRequest(quantity);
 
-            restClient.put()
+            var requestSpec = restClient.put()
                     .uri("/products/{id}/restore-stock", productId)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(request)
+                    .contentType(MediaType.APPLICATION_JSON);
+
+            String token = UserContext.getCurrentToken();
+            if (StringUtils.hasText(token)) {
+                requestSpec.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+            }
+
+            requestSpec.body(request)
                     .retrieve()
                     .toBodilessEntity();
 
         } catch (ResourceAccessException ex) {
             log.error("Product Service is unreachable during stock restoration for product {}: {}", productId, ex.getMessage());
-            // In SOA architecture, stock restoration should log a compensating transaction error
         } catch (Exception ex) {
             log.error("Failed to restore stock for product {}: {}", productId, ex.getMessage());
         }
     }
 }
-

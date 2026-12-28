@@ -104,7 +104,7 @@ AUTH_HEADER="Authorization: Bearer ${JWT_TOKEN}"
 # ------------------------------------------------------------------------------
 echo -e "\n${BOLD}[STEP 4] Querying Product Catalog & Inventory (GET /products)...${NC}"
 
-PROD1_RES=$(curl -s "${PRODUCT_URL}/products/1")
+PROD1_RES=$(curl -s "${PRODUCT_URL}/products/1" -H "${AUTH_HEADER}")
 PROD1_NAME=$(echo "${PROD1_RES}" | jq -r '.data.name')
 PROD1_PRICE=$(echo "${PROD1_RES}" | jq -r '.data.price')
 PROD1_STOCK=$(echo "${PROD1_RES}" | jq -r '.data.stockQuantity')
@@ -147,7 +147,7 @@ assert_test "Calculated total amount (2 x 1500.00 = 3000.00)" "3000.00" "${ORDER
 echo -e "         Created Order ID: #${ORDER_ID}"
 
 # Verify stock deducted in Product Service (10 - 2 = 8)
-NEW_PROD1_STOCK=$(curl -s "${PRODUCT_URL}/products/1" | jq -r '.data.stockQuantity')
+NEW_PROD1_STOCK=$(curl -s "${PRODUCT_URL}/products/1" -H "${AUTH_HEADER}" | jq -r '.data.stockQuantity')
 assert_test "Product 1 inventory deducted from 10 to 8" "8" "${NEW_PROD1_STOCK}"
 
 # ------------------------------------------------------------------------------
@@ -234,13 +234,13 @@ UPDATED_ORDER_TOTAL2=$(curl -s "${ORDER_URL}/orders/${ORDER_ID}" -H "${AUTH_HEAD
 assert_test "Parent order total updated after quantity increase (3360.00)" "3360.00" "${UPDATED_ORDER_TOTAL2}"
 
 # 8.3 Delete Order Item: removes keyboard item, restores stock to Product Service
-INITIAL_PROD3_STOCK=$(curl -s "${PRODUCT_URL}/products/3" | jq -r '.data.stockQuantity')
+INITIAL_PROD3_STOCK=$(curl -s "${PRODUCT_URL}/products/3" -H "${AUTH_HEADER}" | jq -r '.data.stockQuantity')
 DELETE_ITEM_RES=$(curl -s -X DELETE "${ORDER_URL}/order_items/${ITEM_ID}" -H "${AUTH_HEADER}")
 DELETE_ITEM_STATUS=$(echo "${DELETE_ITEM_RES}" | jq -r '.status')
 assert_test "Delete order item response code" "200" "${DELETE_ITEM_STATUS}"
 
 # Verify stock restored in Product Service (was 23, restored +2 -> 25)
-RESTORED_PROD3_STOCK=$(curl -s "${PRODUCT_URL}/products/3" | jq -r '.data.stockQuantity')
+RESTORED_PROD3_STOCK=$(curl -s "${PRODUCT_URL}/products/3" -H "${AUTH_HEADER}" | jq -r '.data.stockQuantity')
 assert_test "Product 3 inventory restored to 25" "25" "${RESTORED_PROD3_STOCK}"
 
 FINAL_ORDER_TOTAL=$(curl -s "${ORDER_URL}/orders/${ORDER_ID}" -H "${AUTH_HEADER}" | jq -r '.data.totalAmount')

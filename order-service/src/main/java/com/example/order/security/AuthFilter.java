@@ -45,6 +45,9 @@ public class AuthFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+            return true;
+        }
         String path = request.getRequestURI();
         return EXCLUDED_PATHS.stream().anyMatch(pattern -> pathMatcher.match(pattern, path));
     }
@@ -74,10 +77,11 @@ public class AuthFilter extends OncePerRequestFilter {
                 return;
             }
 
-            // Set user into thread context
+            // Set user & raw JWT token into thread context for downstream inter-service token forwarding
             UserContext.setCurrentUser(new UserContext.UserInfo(
                     validationResponse.getUsername(),
-                    validationResponse.getRoles()
+                    validationResponse.getRoles(),
+                    token
             ));
 
             request.setAttribute("authenticatedUser", validationResponse.getUsername());

@@ -40,9 +40,9 @@ order-management/
 
 | Service | Port | Database | Nhiệm vụ chính |
 | :--- | :---: | :---: | :--- |
-| **Auth Service** | `8081` | In-Memory / JWT Key | Xác thực người dùng (`POST /api/auth/login`), sinh mã JWT Token (HMAC-SHA256) và cung cấp API xác thực token (`GET /api/auth/validate`) cho các service nội bộ. |
-| **Product Service** | `8082` | H2 (`product_db`) | Quản lý danh mục sản phẩm, đơn giá và số lượng tồn kho. Cung cấp API kiểm tra thông tin (`GET /products/{id}`), trừ kho (`PUT /products/{id}/deduct-stock`) và hoàn kho (`PUT /products/{id}/restore-stock`). |
-| **Order Service** | `8083` | H2 (`order_db`) | **Dịch vụ trọng tâm**: Tiếp nhận đơn hàng, tích hợp `AuthFilter` để bảo vệ API bằng Bearer Token, kiểm tra tồn kho & lấy đơn giá từ Product Service, tính toán tổng tiền, lưu đơn hàng (`orders`) và các mặt hàng (`order_items`). |
+| **Auth Service** | `8081` | H2 (`auth_db`) | Quản lý người dùng (`users` có cột `token`), đăng ký (`/api/auth/register`), đăng nhập (`/api/auth/login`, hỗ trợ plain/Base64/MD5, alias `/auth/**`), sinh & xác thực JWT (`/api/auth/validate`). |
+| **Product Service** | `8082` | H2 (`product_db`) | Quản lý danh mục sản phẩm, giá bán (`price`), giá vốn (`cost_price`), tồn kho (`quantity`/`stockQuantity`), bảo vệ bằng `AuthFilter` gọi sang Auth Service (`8081`). |
+| **Order Service** | `8083` | H2 (`order_db`) | **Dịch vụ trọng tâm**: Tiếp nhận đơn hàng (hỗ trợ cả tạo 1 bước kèm `items` lẫn tạo 2 bước `POST /orders` + `POST /order_items`), forward Bearer Token sang Product Service, tính toán tổng tiền & quản lý kho bù trừ. |
 
 ---
 

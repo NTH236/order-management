@@ -56,8 +56,10 @@ public class OrderService {
                 .items(new ArrayList<>())
                 .build();
 
+        List<CreateOrderItemRequest> requestedItems = request.getItems() != null ? request.getItems() : List.of();
+
         // Step 1: Pre-check inventory availability for all items
-        for (CreateOrderItemRequest itemReq : request.getItems()) {
+        for (CreateOrderItemRequest itemReq : requestedItems) {
             ProductDto product = productServiceClient.getProduct(itemReq.getProductId());
             if (product.getStockQuantity() < itemReq.getQuantity()) {
                 throw new InsufficientStockException(String.format(
@@ -69,7 +71,7 @@ public class OrderService {
         // Step 2: Deduct inventory and build OrderItem records
         List<OrderItem> deductedItems = new ArrayList<>();
         try {
-            for (CreateOrderItemRequest itemReq : request.getItems()) {
+            for (CreateOrderItemRequest itemReq : requestedItems) {
                 ProductDto product = productServiceClient.getProduct(itemReq.getProductId());
 
                 // Deduct stock via Product Service API

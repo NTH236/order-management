@@ -58,5 +58,23 @@ class AuthServiceApplicationTests {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401));
     }
+
+    @Test
+    void testRegisterAndLoginAlias() throws Exception {
+        String registerJson = "{\"username\":\"newuser_sync\",\"password\":\"pass123\",\"email\":\"new@soa.local\"}";
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registerJson))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value(201))
+                .andExpect(jsonPath("$.data.username").value("newuser_sync"));
+
+        String loginJson = "{\"userName\":\"newuser_sync\",\"password\":\"pass123\"}";
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.token").isNotEmpty());
+    }
 }
 

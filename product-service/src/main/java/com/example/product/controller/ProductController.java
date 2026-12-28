@@ -5,6 +5,7 @@ import com.example.product.dto.ProductDto;
 import com.example.product.dto.StockUpdateRequest;
 import com.example.product.service.ProductService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,7 @@ import java.util.Map;
 
 @RestController
 @Tag(name = "Product Management", description = "Endpoints for managing products and stock inventory")
+@SecurityRequirement(name = "Bearer Authentication")
 public class ProductController {
 
     private final ProductService productService;
@@ -77,8 +79,8 @@ public class ProductController {
     }
 
     @PutMapping("/products/{id}")
-    @Operation(summary = "Update an existing product")
-    public ResponseEntity<ApiResponse<ProductDto>> updateProduct(@PathVariable Long id, @Valid @RequestBody ProductDto dto) {
+    @Operation(summary = "Update an existing product (supports partial updates such as stock quantity)")
+    public ResponseEntity<ApiResponse<ProductDto>> updateProduct(@PathVariable Long id, @RequestBody ProductDto dto) {
         ProductDto updated = productService.updateProduct(id, dto);
         return ResponseEntity.ok(ApiResponse.success(updated, "Product updated successfully"));
     }

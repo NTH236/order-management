@@ -181,5 +181,20 @@ class OrderServiceApplicationTests {
                         .header("Authorization", "Bearer " + TEST_TOKEN))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void testCreateOrderWithoutInitialItemsForTwoStepFlow() throws Exception {
+        String payload = "{\"customer_name\":\"Tran Van E\",\"customer_email\":\"etran@example.com\"}";
+
+        mockMvc.perform(post("/orders")
+                        .header("Authorization", "Bearer " + TEST_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value(201))
+                .andExpect(jsonPath("$.data.customerName").value("Tran Van E"))
+                .andExpect(jsonPath("$.data.totalAmount").value(0))
+                .andExpect(jsonPath("$.data.status").value("pending"));
+    }
 }
 

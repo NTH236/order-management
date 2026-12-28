@@ -14,6 +14,7 @@ public class UserContext {
     public static class UserInfo {
         private final String username;
         private final List<String> roles;
+        private final String token;
     }
 
     public static void setCurrentUser(UserInfo userInfo) {
@@ -24,8 +25,12 @@ public class UserContext {
         return CURRENT_USER.get();
     }
 
+    public static String getCurrentToken() {
+        UserInfo info = CURRENT_USER.get();
+        return info != null ? info.getToken() : null;
+    }
+
     public static void clear() {
         CURRENT_USER.remove();
     }
 }
-
